@@ -1,0 +1,51 @@
+version: '3.8'
+
+services:
+  mongodb:
+    image: mongodb/mongodb-atlas-local:latest
+    container_name: papermind-mongodb
+    environment:
+      - MONGODB_INITDB_ROOT_USERNAME=papermind
+      - MONGODB_INITDB_ROOT_PASSWORD=papermind_secret
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+
+  redis:
+    image: redis:7-alpine
+    container_name: papermind-redis
+    ports:
+      - "6379:6379"
+
+  api:
+    build: 
+      context: .
+      dockerfile: apps/api/Dockerfile
+    container_name: papermind-api
+    environment:
+      - DATABASE_URL=mongodb://papermind:papermind_secret@mongodb:27017/papermind?authSource=admin
+      - REDIS_URL=redis://redis:6379
+      - AI_SERVICE_URL=http://ai:8000
+      - PORT=4000
+    ports:
+      - "4000:4000"
+    depends_on:
+      - mongodb
+      - redis
+
+  ai:
+    build: 
+      context: ./services/ai
+      dockerfile: Dockerfile
+    container_name: papermind-ai
+    environment:
+      - MONGODB_URI=mongodb://papermind:papermind_secret@mongodb:27017/papermind?authSource=admin
+      - PORT=8000
+    ports:
+      - "8000:8000"
+    depends_on:
+      - mongodb
+
+volumes:
+  mongodb_data:

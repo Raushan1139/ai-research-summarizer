@@ -1,0 +1,29 @@
+{
+  "name": "papermind-ai",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PaperMind AI - Intelligent Research Understanding Platform powered by MongoDB Vector Search, Hybrid RRF, and Evidence Grounding",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "dev:api": "npm --workspace=apps/api run dev",
+    "dev:web": "npm --workspace=apps/web run dev",
+    "dev:ai": "cd services/ai && python -m uvicorn app.main:app --reload --port 8000"
+  },
+  "keywords": [
+    "research-papers",
+    "summarizer",
+    "mongodb-vector-search",
+    "rag",
+    "nlp",
+    "fastapi",
+    "react"
+  ],
+  "author": "Google DeepMind Advanced Agentic Coding",
+  "license": "Apache-2.0"
+}

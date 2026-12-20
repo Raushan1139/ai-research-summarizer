@@ -1,0 +1,111 @@
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  USER
+  RESEARCHER
+  ADMIN
+}
+
+enum PaperStatus {
+  UPLOADED
+  QUEUED
+  EXTRACTING
+  EMBEDDING
+  SUMMARIZING
+  COMPLETED
+  FAILED
+}
+
+enum SummaryType {
+  EXECUTIVE_30S
+  COMPREHENSIVE_SECTIONAL
+  PROBLEM_CONTRIBUTIONS
+  METHODOLOGY_EVALUATION
+  LIMITATIONS_FUTURE_WORK
+}
+
+model User {
+  id            String   @id @default(auto()) @map("_id") @db.ObjectId
+  email         String   @unique
+  passwordHash  String
+  fullName      String?
+  role          Role     @default(RESEARCHER)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  
+  papers        Paper[]
+
+  @@map("users")
+}
+
+type PaperSection {
+  heading     String
+  sectionType String?
+  ordinal     Int
+  pageStart   Int
+  pageEnd     Int
+  content     String
+}
+
+type SummaryItem {
+  summaryType   SummaryType
+  contentJson   String
+  modelProvider String
+  modelName     String
+  promptVersion String
+  createdAt     DateTime @default(now())
+}
+
+model Paper {
+  id              String         @id @default(auto()) @map("_id") @db.ObjectId
+  ownerId         String         @db.ObjectId
+  title           String
+  authors         String[]       @default([])
+  doi             String?
+  abstract        String?
+  publicationYear Int?
+  venue           String?
+  storageKey      String         @unique
+  contentHash     String
+  fileSizeBytes   Int
+  pageCount       Int            @default(0)
+  status          PaperStatus    @default(UPLOADED)
+  statusError     String?
+  sections        PaperSection[]
+  summaries       SummaryItem[]
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  owner           User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  chunks          Chunk[]
+
+  @@index([ownerId, createdAt])
+  @@index([ownerId, status])
+  @@index([contentHash])
+  @@map("papers")
+}
+
+model Chunk {
+  id             String    @id @default(auto()) @map("_id") @db.ObjectId
+  paperId        String    @db.ObjectId
+  sectionHeading String?
+  ordinal        Int
+  text           String
+  tokenCount     Int
+  pageStart      Int
+  pageEnd        Int
+  embedding      Float[]
+  createdAt      DateTime  @default(now())
+
+  paper          Paper     @relation(fields: [paperId], references: [id], onDelete: Cascade)
+
+  @@index([paperId, ordinal])
+  @@map("chunks")
+}
